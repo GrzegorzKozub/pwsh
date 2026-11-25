@@ -53,6 +53,10 @@ function _defer { # runs once from the prompt function (functions and aliases mu
   )
   $env:LS_COLORS = $lsColors -join ':'
 
+  # claude
+
+  $env:CLAUDE_CONFIG_DIR="$env:USERPROFILE\.config\claude"
+
   # eza
 
   $ezaColors = @(
@@ -155,10 +159,6 @@ function _defer { # runs once from the prompt function (functions and aliases mu
     return
   }
 
-  # claude
-
-  $env:CLAUDE_CONFIG_DIR="$env:USERPROFILE\.config\claude"
-
   # gsudo
 
   Set-Alias sudo gsudo -Scope Global
@@ -176,6 +176,27 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   $env:LESSHISTFILE = '-'
   $env:PAGER = 'less'
+
+  # mpv
+
+  function global:music { mpv --no-resume-playback --shuffle 'D:\Music' }
+
+  # neovim
+
+  $env:EDITOR = $env:VISUAL = 'nvim'
+
+  Set-Alias vim nvim -Scope Global
+  Set-Alias v nvim -Scope Global
+
+  # restic
+
+  $env:RESTIC_REPOSITORY = 'D:\Snaps'
+
+  # vscode
+
+  $env:COPILOT_HOME="$env:USERPROFILE\.config\copilot"
+
+  Set-Alias c code -Scope Global
 
   # yazi
 
@@ -201,25 +222,6 @@ function _defer { # runs once from the prompt function (functions and aliases mu
     [Microsoft.PowerShell.PSConsoleReadLine]::Insert('y')
     [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
   }
-
-  # mpv
-
-  function global:music { mpv --no-resume-playback --shuffle 'D:\Music' }
-
-  # neovim
-
-  $env:EDITOR = $env:VISUAL = 'nvim'
-
-  Set-Alias vim nvim -Scope Global
-  Set-Alias v nvim -Scope Global
-
-  # restic
-
-  $env:RESTIC_REPOSITORY = 'D:\Snaps'
-
-  # vscode
-
-  Set-Alias c code -Scope Global
 
   # zed
 
