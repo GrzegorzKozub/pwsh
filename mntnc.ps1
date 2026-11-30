@@ -18,7 +18,7 @@ function Run($checkCmd, $fixCmd) {
 }
 
 function Drives {
-  return Get-PSDrive -PSProvider FileSystem | Where-Object Name -ne Temp
+  return Get-PSDrive -PSProvider FileSystem | Where-Object Name -NE Temp
 }
 
 if ($Chkdsk) {

@@ -1,4 +1,5 @@
-function _defer { # runs once from the prompt function (functions and aliases must be global)
+# runs once from the prompt function (functions and aliases must be global)
+function _defer {
 
   # stop on errors
 
@@ -6,7 +7,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   # psreadline
 
-  Set-PSReadlineOption -BellStyle None
+  Set-PSReadLineOption -BellStyle None
   Set-PSReadLineOption -ContinuationPrompt ' • '
   Set-PSReadLineOption -MaximumHistoryCount 100000
   Set-PSReadLineOption -PredictionSource History
@@ -16,7 +17,8 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   # terminal features
 
-  if ($env:WT_SESSION) { # https://github.com/microsoft/terminal/issues/11057
+  # https://github.com/microsoft/terminal/issues/11057
+  if ($env:WT_SESSION) {
     $env:COLORTERM = 'truecolor' # fix bat color tint
     # $env:TERM = "xterm-256color" # clear screen when neovim exits
   }
@@ -25,7 +27,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   # https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences
 
-  if ($env:WT_SESSION) { Write-Host -NoNewLine "`e[6 q" }
+  if ($env:WT_SESSION) { Write-Host -NoNewline "`e[6 q" }
 
   Set-PSReadLineOption -EditMode Vi
   Set-PSReadLineKeyHandler -ViMode Command -Chord 'Ctrl+e' -Function ViEditVisually # was v by default
@@ -38,7 +40,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   $lsColors = @(
     'rs=0', 'di=36', 'ln=34', 'pi=33', 'so=35', 'do=35', 'bd=33', 'cd=33', 'or=31', 'mi=0', 'tw=36', 'ow=36', 'st=36', 'ex=32',
-    '*.AppImage=32','*.flatpak=32',
+    '*.AppImage=32', '*.flatpak=32',
     '*.nu=32', '*.sh=32', '*.zsh=32', '*.bat=32', '*.cmd=32', '*.exe=32', '*.ps1=32',
     '*.deb=33', '*.rpm=33',
     '*.7z=33', '*.gz=33', '*.rar=33', '*.tar=33', '*.zip=33',
@@ -55,7 +57,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   # claude
 
-  $env:CLAUDE_CONFIG_DIR="$env:USERPROFILE\.config\claude"
+  $env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\.config\claude"
 
   # eza
 
@@ -97,7 +99,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
   $env:EZA_COLORS = $ezaColors -join ':'
 
   $env:EZA_ICONS_AUTO = 1
-  $env:EZA_WINDOWS_ATTRIBUTES='short'
+  $env:EZA_WINDOWS_ATTRIBUTES = 'short'
 
   function global:ls { eza.exe --all --group-directories-first --no-permissions --no-quotes $args }
   function global:la { eza.exe --all --group-directories-first --no-permissions --no-quotes --long $args }
@@ -110,7 +112,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   # fzf
 
-  $env:FZF_DEFAULT_OPTS="
+  $env:FZF_DEFAULT_OPTS = "
     --bind=ctrl-d:page-down,ctrl-u:page-up
     --bind=ctrl-r:toggle-raw,ctrl-w:toggle-wrap
     --bind=shift-down:preview-page-down,shift-up:preview-page-up
@@ -149,13 +151,13 @@ function _defer { # runs once from the prompt function (functions and aliases mu
       --color=always `
       --format='%C(yellow)%h %C(auto)%s %C(cyan)%an %C(brightblack)%ar %C(auto)%D%C(reset)' `
       $args | `
-    fzf `
-      --ansi `
-      --bind='enter:execute(git show {2})' `
-      --bind='alt-p:change-preview-window(down|hidden|),alt-w:toggle-preview-wrap' `
-      --height=100% `
-      --preview "echo {} | cut -d' ' -f2 | xargs -I% git show --color=always % -- $args | $pager" `
-      --preview-window='border:rounded,right:50%'
+        fzf `
+        --ansi `
+        --bind='enter:execute(git show {2})' `
+        --bind='alt-p:change-preview-window(down|hidden|),alt-w:toggle-preview-wrap' `
+        --height=100% `
+        --preview "echo {} | cut -d' ' -f2 | xargs -I% git show --color=always % -- $args | $pager" `
+        --preview-window='border:rounded,right:50%'
     return
   }
 
@@ -194,7 +196,7 @@ function _defer { # runs once from the prompt function (functions and aliases mu
 
   # vscode
 
-  $env:COPILOT_HOME="$env:USERPROFILE\.config\copilot"
+  $env:COPILOT_HOME = "$env:USERPROFILE\.config\copilot"
 
   Set-Alias c code -Scope Global
 
@@ -304,8 +306,8 @@ function _defer { # runs once from the prompt function (functions and aliases mu
   # vi mode indicator
 
   Set-PSReadLineOption -ViModeIndicator Script -ViModeChangeHandler {
-    Write-Host -NoNewLine "`e[$(if ($args[0] -eq 'Command') { '2' } else { '6' }) q"
-    if ($env:WT_SESSION) { Write-Host -NoNewLine "`e[?25l`e[?25h" } # force cursor repaint as otherwise wt waits for focus change
+    Write-Host -NoNewline "`e[$(if ($args[0] -eq 'Command') { '2' } else { '6' }) q"
+    if ($env:WT_SESSION) { Write-Host -NoNewline "`e[?25l`e[?25h" } # force cursor repaint as otherwise wt waits for focus change
   }
 
   # prompt

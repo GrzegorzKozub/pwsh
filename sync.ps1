@@ -1,10 +1,11 @@
-$dirs =
+$dirs = @(
   'D:\Code\keys',
   'D:\Code\notes',
   'D:\Code\pass',
   "$env:APPDATA\Microsoft\Windows\PowerShell\PSReadline",
   "$env:LOCALAPPDATA\zoxide",
   "$env:USERPROFILE\Pictures\Walls"
+)
 
 foreach ($dir in $dirs) {
   if (Test-Path $dir) {
