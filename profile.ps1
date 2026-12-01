@@ -55,10 +55,6 @@ function _defer {
   )
   $env:LS_COLORS = $lsColors -join ':'
 
-  # claude
-
-  $env:CLAUDE_CONFIG_DIR = "$env:USERPROFILE\.config\claude"
-
   # eza
 
   $ezaColors = @(
@@ -195,8 +191,6 @@ function _defer {
   $env:RESTIC_REPOSITORY = 'D:\Snaps'
 
   # vscode
-
-  $env:COPILOT_HOME = "$env:USERPROFILE\.config\copilot"
 
   Set-Alias c code -Scope Global
 
