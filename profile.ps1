@@ -227,7 +227,24 @@ function _defer {
 
   function global:shtdn { shutdown /t 0 /s }
   function global:reboot { shutdown /t 0 /r }
-  function global:reflect { shutdown /t 0 /r /o }
+  function global:winre { shutdown /t 0 /r /o }
+
+  function global:reflect {
+    sudo {
+      $entry = (bcdedit /enum osloader /v | Out-String) -split '\r?\n\s*\r?\n' |
+        Where-Object { $_ -match '(?m)^description\s+Reflect\s*$' } |
+        Select-Object -First 1
+      if ($entry -notmatch '(?m)^identifier\s+(\{[^}]+\})') { exit 1 }
+
+      bcdedit /set '{fwbootmgr}' bootsequence '{bootmgr}' | Out-Null # one time bios override
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      bcdedit /bootsequence $Matches[1] | Out-Null # one time windows boot manager override
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      shutdown /t 0 /r
+    }
+  }
 
   # unblock
 
