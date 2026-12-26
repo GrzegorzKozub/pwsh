@@ -30,6 +30,12 @@ function _defer {
   if ($env:WT_SESSION) { Write-Host -NoNewline "`e[6 q" }
 
   Set-PSReadLineOption -EditMode Vi
+
+  Set-PSReadLineKeyHandler -ViMode Command -Chord 'Ctrl+c' -ScriptBlock { # next line starts in insert mode
+    [Microsoft.PowerShell.PSConsoleReadLine]::ViInsertMode()
+    [Microsoft.PowerShell.PSConsoleReadLine]::CancelLine()
+  }
+
   Set-PSReadLineKeyHandler -ViMode Command -Chord 'Ctrl+e' -Function ViEditVisually # was v by default
 
   # handled via wezterm and windows terminal
@@ -209,10 +215,15 @@ function _defer {
 
   function global:y { _cd -Cmd { yazi.exe --cwd-file $args[0] } }
 
-  Set-PSReadLineKeyHandler -Chord 'Ctrl+y' -ScriptBlock {
-    [Microsoft.PowerShell.PSConsoleReadLine]::RevertLine()
-    [Microsoft.PowerShell.PSConsoleReadLine]::Insert('y')
-    [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+  foreach ($mode in 'Insert', 'Command') {
+    Set-PSReadLineKeyHandler -ViMode $mode -Chord 'Ctrl+y' -ScriptBlock {
+      if ([Microsoft.PowerShell.PSConsoleReadLine]::InViCommandMode()) {
+        [Microsoft.PowerShell.PSConsoleReadLine]::ViInsertMode()
+      }
+      [Microsoft.PowerShell.PSConsoleReadLine]::RevertLine()
+      [Microsoft.PowerShell.PSConsoleReadLine]::Insert('y')
+      [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+    }
   }
 
   # zed
@@ -315,22 +326,28 @@ function _defer {
   Set-PSReadLineOption -ViModeIndicator Script -ViModeChangeHandler {
     Write-Host -NoNewline "`e[$(if ($args[0] -eq 'Command') { '2' } else { '6' }) q"
     if ($env:WT_SESSION) { Write-Host -NoNewline "`e[?25l`e[?25h" } # force cursor repaint as otherwise wt waits for focus change
+    $script:viModeChanged = $true
+    [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+    $script:viModeChanged = $false
   }
 
   # prompt
 
-  Set-PSReadLineKeyHandler -Chord 'Enter' -ScriptBlock {
-    try {
-      $errors = $null
-      [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$null, [ref]$null, [ref]$errors, [ref]$null)
-      if ($errors.Count -eq 0) {
-        if ("$pwd" -eq $script:transientDir) {
-          $script:transientPrompt = $true
-          [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
-        } else { $script:transientDir = "$pwd" } # no transient prompt when dir changed
+  foreach ($mode in 'Insert', 'Command') {
+    Set-PSReadLineKeyHandler -ViMode $mode -Chord 'Enter' -ScriptBlock {
+      try {
+        if ([Microsoft.PowerShell.PSConsoleReadLine]::InViCommandMode()) { [Microsoft.PowerShell.PSConsoleReadLine]::ViInsertMode() }
+        $errors = $null
+        [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$null, [ref]$null, [ref]$errors, [ref]$null)
+        if ($errors.Count -eq 0) {
+          if ("$pwd" -eq $script:transientDir) {
+            $script:transientPrompt = $true
+            [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+          } else { $script:transientDir = "$pwd" } # no transient prompt when dir changed
+        }
+      } finally {
+        [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
       }
-    } finally {
-      [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
     }
   }
 
@@ -414,6 +431,13 @@ if ([Security.Principal.WindowsIdentity]::GetCurrent().Groups -contains 'S-1-5-3
   $script:admin = "$([char]0x1B)[33m󰒘$([char]0x1B)[0m "
 }
 
+function _viColor {
+  if ([Microsoft.PowerShell.PSConsoleReadLine]::InViCommandMode()) {
+    return $script:lastPrompt -replace '\e\[3[14]m(?=●•)', "`e[37m"
+  }
+  return $script:lastPrompt
+}
+
 function _git ($location) {
   if ($location.Provider.Name -ne 'FileSystem') { return '' }
   for ($dir = $location.ProviderPath; $dir; $dir = [IO.Path]::GetDirectoryName($dir)) {
@@ -482,6 +506,8 @@ function prompt {
   if ($script:transientPrompt) {
     $script:transientPrompt = $false
     $char
+  } elseif ($script:viModeChanged) {
+    _viColor
   } else {
     $location = $executionContext.SessionState.Path.CurrentLocation
     $path = $location.ProviderPath.Replace($HOME, '~')
@@ -519,7 +545,8 @@ function prompt {
     $prompt += "`n$char"
     $prompt = $(_osc7($location)) + $prompt
     Set-PSReadLineOption -ExtraPromptLineCount ($prompt.Split("`n").Length - 1)
-    $prompt
+    $script:lastPrompt = $prompt
+    _viColor
   }
   $global:LASTEXITCODE = $exitCode
   if ($global:? -ne $question) { if ($question) { 1 + 1 } else { Write-Error '' -ErrorAction Ignore } }
