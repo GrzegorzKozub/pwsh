@@ -324,8 +324,10 @@ function _defer {
       $errors = $null
       [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$null, [ref]$null, [ref]$errors, [ref]$null)
       if ($errors.Count -eq 0) {
-        $script:transientPrompt = $true
-        [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+        if ("$pwd" -eq $script:transientDir) {
+          $script:transientPrompt = $true
+          [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()
+        } else { $script:transientDir = "$pwd" } # no transient prompt when dir changed
       }
     } finally {
       [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
@@ -412,10 +414,16 @@ if ([Security.Principal.WindowsIdentity]::GetCurrent().Groups -contains 'S-1-5-3
   $script:admin = "$([char]0x1B)[33m󰒘$([char]0x1B)[0m "
 }
 
-function _git {
-  if (!(Test-Path '.git')) { return '' }
-  if (!$(Get-Item '.git' -Force).PSIsContainer) {
-    if ((Get-Content '.git' -TotalCount 1) -match 'gitdir: .*[\\/]worktrees[\\/]([^\\/]+)') {
+function _git ($location) {
+  if ($location.Provider.Name -ne 'FileSystem') { return '' }
+  for ($dir = $location.ProviderPath; $dir; $dir = [IO.Path]::GetDirectoryName($dir)) {
+    if ([IO.Path]::GetFileName($dir) -eq '.git') { return '' }
+    $git = [IO.Path]::Combine($dir, '.git')
+    if ([IO.Directory]::Exists($git) -or [IO.File]::Exists($git)) { break }
+  }
+  if (!$dir) { return '' }
+  if ([IO.File]::Exists($git)) {
+    if ((Get-Content -LiteralPath $git -TotalCount 1) -match 'gitdir: .*[\\/]worktrees[\\/]([^\\/]+)') {
       $worktree = "`e[94m$($Matches[1])`e[0m "
     }
   } else { $worktree = '' }
@@ -429,7 +437,7 @@ function _git {
       if ($Matches[2] -gt 0) { $behind = $Matches[2] }
     }
     if ($line -match '# stash (.*)') { $stash = $Matches[1] }
-    if ($line -match '[12] ([\.AMD])([\.AMD])') {
+    if ($line -match '^[12] ([\.AMDRCT])([\.AMDRCT])') {
       if ($Matches[1] -ne '.') { $staged++ }
       if ($Matches[2] -ne '.') { $unstaged++ }
     }
@@ -437,9 +445,11 @@ function _git {
     if ($line -match '\? .*') { $untracked++ }
   }
   if ($branch -match '(detached)') {
-    $branchOrCommit = "`e[33m$(-join $commit[0..6])`e[0m "
+    $tag = git tag --points-at HEAD --sort=-refname | Select-Object -First 1
+    if ($tag.Length -gt 16) { $tag = "$($tag.Substring(0, 15))…" }
+    $branchOrCommit = if ($tag) { "`e[35m$tag`e[0m " } else { "`e[33m$(-join $commit[0..6])`e[0m " }
   } else {
-    if ($branch.Length -gt 32) { $branch = "$(-join $branch[0..3])…" }
+    if ($branch.Length -gt 16) { $branch = "$($branch.Substring(0, 15))…" }
     $branchOrCommit = "`e[34m$branch`e[0m "
   }
   $behind = if ($behind) { "`e[33m↓$behind`e[0m " } else { '' }
@@ -481,7 +491,7 @@ function prompt {
     }
     $Host.UI.RawUI.WindowTitle = $path
     $path = "$([char]0x1B)[36m$path$([char]0x1B)[0m"
-    $prompt = "$script:admin$path$(_git)"
+    $prompt = "$script:admin$path$(_git $location)"
     if ($cmd = Get-History -Count 1) {
       $time = [math]::Round(($cmd.EndExecutionTime - $cmd.StartExecutionTime).TotalMilliseconds)
       if (!$question) {
