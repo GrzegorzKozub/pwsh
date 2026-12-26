@@ -438,6 +438,28 @@ function _viColor {
   return $script:lastPrompt
 }
 
+function _gitState ($gitDir) {
+  function read ($file) {
+    $file = [IO.Path]::Combine($gitDir, $file)
+    if ([IO.File]::Exists($file)) { [IO.File]::ReadAllText($file).Trim() }
+  }
+  function has ($file) { [IO.File]::Exists([IO.Path]::Combine($gitDir, $file)) }
+  $name = $step = $total = $branch = $null
+  if ([IO.Directory]::Exists([IO.Path]::Combine($gitDir, 'rebase-merge'))) {
+    $name = 'rebase'
+    $step, $total, $branch = (read 'rebase-merge/msgnum'), (read 'rebase-merge/end'), (read 'rebase-merge/head-name')
+  } elseif ([IO.Directory]::Exists([IO.Path]::Combine($gitDir, 'rebase-apply'))) {
+    $name = if (has 'rebase-apply/applying') { 'am' } else { 'rebase' }
+    $step, $total, $branch = (read 'rebase-apply/next'), (read 'rebase-apply/last'), (read 'rebase-apply/head-name')
+  } elseif (has 'MERGE_HEAD') { $name = 'merge' }
+  elseif (has 'CHERRY_PICK_HEAD') { $name = 'cherry-pick' }
+  elseif (has 'REVERT_HEAD') { $name = 'revert' }
+  elseif ($todo = read 'sequencer/todo') { $name = if ($todo.StartsWith('revert')) { 'revert' } else { 'cherry-pick' } }
+  elseif (has 'BISECT_LOG') { $name = 'bisect' }
+  if ($name -and $step -and $total) { $name += " $step/$total" }
+  return @{ name = $name; branch = if ($branch -match '^refs/heads/(.+)') { $Matches[1] } }
+}
+
 function _git ($location) {
   if ($location.Provider.Name -ne 'FileSystem') { return '' }
   for ($dir = $location.ProviderPath; $dir; $dir = [IO.Path]::GetDirectoryName($dir)) {
@@ -446,11 +468,14 @@ function _git ($location) {
     if ([IO.Directory]::Exists($git) -or [IO.File]::Exists($git)) { break }
   }
   if (!$dir) { return '' }
+  $worktree = ''
   if ([IO.File]::Exists($git)) {
-    if ((Get-Content -LiteralPath $git -TotalCount 1) -match 'gitdir: .*[\\/]worktrees[\\/]([^\\/]+)') {
-      $worktree = "`e[94m$($Matches[1])`e[0m "
+    if ((Get-Content -LiteralPath $git -TotalCount 1) -match '^gitdir: (.+)') {
+      $git = [IO.Path]::Combine($dir, $Matches[1])
+      if ($git -match '[\\/]worktrees[\\/]([^\\/]+)$') { $worktree = "`e[94m$($Matches[1])`e[0m " }
     }
-  } else { $worktree = '' }
+  }
+  $state = _gitState $git
   # https://git-scm.com/docs/git-status#_porcelain_format_version_2
   $status = git status --porcelain=2 --branch --show-stash # --ignore-submodule
   foreach ($line in $status) {
@@ -468,6 +493,7 @@ function _git ($location) {
     if ($line -match 'u .*') { $unmerged++ }
     if ($line -match '\? .*') { $untracked++ }
   }
+  if ($state.branch) { $branch = $state.branch }
   if ($branch -match '(detached)') {
     $tag = git tag --points-at HEAD --sort=-refname | Select-Object -First 1
     if ($tag.Length -gt 16) { $tag = "$($tag.Substring(0, 15))…" }
@@ -476,6 +502,7 @@ function _git ($location) {
     if ($branch.Length -gt 16) { $branch = "$($branch.Substring(0, 15))…" }
     $branchOrCommit = "`e[34m$branch`e[0m "
   }
+  $state = if ($state.name) { "`e[33m$($state.name)`e[0m " } else { '' }
   $behind = if ($behind) { "`e[33m↓$behind`e[0m " } else { '' }
   $ahead = if ($ahead) { "`e[32m↑$ahead`e[0m " } else { '' }
   $stash = if ($stash) { "`e[35m←$stash`e[0m " } else { '' }
@@ -483,7 +510,7 @@ function _git ($location) {
   $staged = if ($staged) { "`e[32m+$staged`e[0m " } else { '' }
   $unstaged = if ($unstaged) { "`e[33m~$unstaged`e[0m " } else { '' }
   $untracked = if ($untracked) { "`e[31m*$untracked`e[0m " } else { '' }
-  return " $worktree$branchOrCommit$behind$ahead$stash$unmerged$staged$unstaged$untracked"
+  return " $worktree$branchOrCommit$state$behind$ahead$stash$unmerged$staged$unstaged$untracked"
 }
 
 function _osc7 ($location) {
