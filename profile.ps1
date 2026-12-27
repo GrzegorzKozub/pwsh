@@ -494,7 +494,7 @@ function _git ($location) {
     if ($line -match '^\? ') { $untracked++ }
   }
   if ($state.branch) { $branch = $state.branch }
-  if ($branch -match '(detached)') {
+  if ($branch -eq '(detached)') {
     $tag = git tag --points-at HEAD --sort=-refname | Select-Object -First 1
     if ($tag.Length -gt 16) { $tag = "$($tag.Substring(0, 15))…" }
     $branchOrCommit = if ($tag) { "`e[35m$tag`e[0m " } else { "`e[33m$(-join $commit[0..6])`e[0m " }
@@ -538,11 +538,9 @@ function prompt {
   } else {
     $location = $executionContext.SessionState.Path.CurrentLocation
     $path = $location.ProviderPath.Replace($HOME, '~')
-    if ($path -ne '~' -and !$path.EndsWith('\')) {
-      $lastSlash = $path.LastIndexOf('\')
-      $path = $path.Substring($lastSlash + 1, $path.Length - $lastSlash - 1)
-    }
-    $Host.UI.RawUI.WindowTitle = $path
+    $folder = if ($path.EndsWith('\')) { $path } else { $path.Substring($path.LastIndexOf('\') + 1) }
+    $Host.UI.RawUI.WindowTitle = $folder
+    if ($path.Length -gt 32) { $path = $folder }
     $path = "$([char]0x1B)[36m$path$([char]0x1B)[0m"
     $prompt = "$script:admin$path$(_git $location)"
     if ($cmd = Get-History -Count 1) {
@@ -553,7 +551,7 @@ function prompt {
         $char = $char.Replace('[34m', '[31m')
       }
       if ($time -gt 5000 -or $err) {
-        $prompt += '#'
+        $prompt += "`0"
         if ($time -gt 5000) {
           $time = [TimeSpan]::FromMilliseconds($time)
           $prompt += " $([char]0x1B)[35m"
@@ -566,7 +564,7 @@ function prompt {
         }
         $len = [Globalization.StringInfo]::new([RegEx]::Replace($prompt, '\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])', '')).LengthInTextElements
         $pad = [System.String]::new(' ', $Host.UI.RawUI.WindowSize.Width - $len + 1)
-        $prompt = $prompt.Replace('#', $pad)
+        $prompt = $prompt.Replace("`0", $pad)
       }
     }
     $prompt += "`n$char"
