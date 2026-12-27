@@ -456,7 +456,7 @@ function _gitState ($gitDir) {
   elseif (has 'REVERT_HEAD') { $name = 'revert' }
   elseif ($todo = read 'sequencer/todo') { $name = if ($todo.StartsWith('revert')) { 'revert' } else { 'cherry-pick' } }
   elseif (has 'BISECT_LOG') { $name = 'bisect' }
-  if ($name -and $step -and $total) { $name += " $step/$total" }
+  if ($name -and $step -and $total) { $name += " ${step}󰿟${total}" }
   return @{ name = $name; branch = if ($branch -match '^refs/heads/(.+)') { $Matches[1] } }
 }
 
@@ -490,8 +490,8 @@ function _git ($location) {
       if ($Matches[1] -ne '.') { $staged++ }
       if ($Matches[2] -ne '.') { $unstaged++ }
     }
-    if ($line -match 'u .*') { $unmerged++ }
-    if ($line -match '\? .*') { $untracked++ }
+    if ($line -match '^u ') { $unmerged++ }
+    if ($line -match '^\? ') { $untracked++ }
   }
   if ($state.branch) { $branch = $state.branch }
   if ($branch -match '(detached)') {
@@ -503,13 +503,13 @@ function _git ($location) {
     $branchOrCommit = "`e[34m$branch`e[0m "
   }
   $state = if ($state.name) { "`e[33m$($state.name)`e[0m " } else { '' }
-  $behind = if ($behind) { "`e[33m↓$behind`e[0m " } else { '' }
-  $ahead = if ($ahead) { "`e[32m↑$ahead`e[0m " } else { '' }
-  $stash = if ($stash) { "`e[35m←$stash`e[0m " } else { '' }
-  $unmerged = if ($unmerged) { "`e[31m?$unmerged`e[0m " } else { '' }
-  $staged = if ($staged) { "`e[32m+$staged`e[0m " } else { '' }
-  $unstaged = if ($unstaged) { "`e[33m~$unstaged`e[0m " } else { '' }
-  $untracked = if ($untracked) { "`e[31m*$untracked`e[0m " } else { '' }
+  $behind = if ($behind) { "`e[33m󰁅$behind`e[0m " } else { '' }
+  $ahead = if ($ahead) { "`e[32m󰁝$ahead`e[0m " } else { '' }
+  $stash = if ($stash) { "`e[35m󰁍$stash`e[0m " } else { '' }
+  $unmerged = if ($unmerged) { "`e[31m×$unmerged`e[0m " } else { '' }
+  $staged = if ($staged) { "`e[32m󰄬$staged`e[0m " } else { '' }
+  $unstaged = if ($unstaged) { "`e[33m󰜥$unstaged`e[0m " } else { '' }
+  $untracked = if ($untracked) { "`e[31m󰐕$untracked`e[0m " } else { '' }
   return " $worktree$branchOrCommit$state$behind$ahead$stash$unmerged$staged$unstaged$untracked"
 }
 
@@ -564,7 +564,7 @@ function prompt {
         if ($err) {
           $prompt += " $([char]0x1B)[30m$err$([char]0x1B)[0m"
         }
-        $len = [RegEx]::Replace($prompt, '\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])', '').Length
+        $len = [Globalization.StringInfo]::new([RegEx]::Replace($prompt, '\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])', '')).LengthInTextElements
         $pad = [System.String]::new(' ', $Host.UI.RawUI.WindowSize.Width - $len + 1)
         $prompt = $prompt.Replace('#', $pad)
       }
