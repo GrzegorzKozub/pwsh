@@ -526,13 +526,19 @@ function _osc7 ($location) {
   }
 }
 
+# osc 133 prompt navigation (wezterm and windows terminal)
+function _osc133 ($prompt) {
+  $start = if ($env:WT_SESSION) { 'A' } elseif ($env:TERM_PROGRAM -eq 'WezTerm') { 'P' } else { return $prompt }
+  return "$([char]27)]133;$start$([char]27)\$prompt$([char]27)]133;B$([char]27)\"
+}
+
 function prompt {
   $question = $global:?
   $exitCode = $global:LASTEXITCODE
   $char = "$([char]0x1B)[34m●•$([char]0x1B)[0m "
   if ($script:transientPrompt) {
     $script:transientPrompt = $false
-    $char
+    _osc133 $char
   } elseif ($script:viModeChanged) {
     _viColor
   } else {
@@ -568,7 +574,7 @@ function prompt {
       }
     }
     $prompt += "`n$char"
-    $prompt = $(_osc7($location)) + $prompt
+    $prompt = $(_osc7 $location) + $(_osc133 $prompt)
     Set-PSReadLineOption -ExtraPromptLineCount ($prompt.Split("`n").Length - 1)
     $script:lastPrompt = $prompt
     _viColor
