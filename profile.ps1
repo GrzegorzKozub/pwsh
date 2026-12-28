@@ -549,7 +549,12 @@ function prompt {
     if ($path.Length -gt 32) { $path = $folder }
     $path = "$([char]0x1B)[36m$path$([char]0x1B)[0m"
     $prompt = "$script:admin$path$(_git $location)"
+    # $mark = '' # color osc 133 marks by success/failure on windows terminal scrollbar
     if ($cmd = Get-History -Count 1) {
+      # if ($env:WT_SESSION -and $cmd.Id -ne $script:markedId) {
+      #   $script:markedId = $cmd.Id
+      #   $mark = "$([char]27)]133;D;$(if ($question) { 0 } else { 1 })$([char]27)\"
+      # }
       $time = [math]::Round(($cmd.EndExecutionTime - $cmd.StartExecutionTime).TotalMilliseconds)
       if (!$question) {
         $cmdletErr = try { $global:error[0] | Where-Object { $_ -ne $null } | Select-Object -ExpandProperty InvocationInfo } catch { $null }
@@ -577,6 +582,7 @@ function prompt {
     $prompt = $(_osc7 $location) + $(_osc133 $prompt)
     Set-PSReadLineOption -ExtraPromptLineCount ($prompt.Split("`n").Length - 1)
     $script:lastPrompt = $prompt
+    # $mark + $(_viColor)
     _viColor
   }
   $global:LASTEXITCODE = $exitCode
