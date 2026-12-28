@@ -532,6 +532,17 @@ function _osc133 ($prompt) {
   return "$([char]27)]133;$start$([char]27)\$prompt$([char]27)]133;B$([char]27)\"
 }
 
+# osc 133 output zones (wezterm)
+if ($env:TERM_PROGRAM -eq 'WezTerm') {
+  function PSConsoleHostReadLine {
+    [Diagnostics.DebuggerHidden()] param()
+    $lastRunStatus = $?
+    Microsoft.PowerShell.Core\Set-StrictMode -Off
+    [Microsoft.PowerShell.PSConsoleReadLine]::ReadLine($Host.Runspace, $ExecutionContext, $lastRunStatus)
+    [Console]::Write("$([char]27)]133;C$([char]27)\$([char]27)[J")
+  }
+}
+
 function prompt {
   $question = $global:?
   $exitCode = $global:LASTEXITCODE
