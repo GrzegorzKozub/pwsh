@@ -1,5 +1,6 @@
 # C:\Windows\System32\conhost.exe --headless pwsh.exe -NoLogo -NoProfile -NonInteractive -File %USERPROFILE%\Documents\PowerShell\game.ps1 %command%
-# C:\Windows\System32\conhost.exe --headless pwsh.exe -NoLogo -NoProfile -NonInteractive -File %USERPROFILE%\Documents\PowerShell\game.ps1 D:\Apps\Python\pythonw.exe er-patcher --rate 240 -vcafs -- %command%
+# C:\Windows\System32\conhost.exe --headless pwsh.exe -NoLogo -NoProfile -NonInteractive -File %USERPROFILE%\Documents\PowerShell\game.ps1 .\armoredcore6.exe %command%
+# C:\Windows\System32\conhost.exe --headless pwsh.exe -NoLogo -NoProfile -NonInteractive -File %USERPROFILE%\Documents\PowerShell\game.ps1 .\eldenring.exe %command%
 
 function WaitFor ($condition, $seconds = 10) {
   $timeout = (Get-Date).AddSeconds($seconds)
