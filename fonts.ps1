@@ -20,7 +20,7 @@ Write-Host "`e[9mstrikethrough`e[0m"
 Write-Host "`e]8;;http://archlinux.org`e\link`e]8;;`e\"
 
 Write-Host '== != === !== >= <= => ->'
-Write-Host '              '
+Write-Host '              ' #  nf-fa-files_o,  nf-fa-scissors,  nf-fa-paste,  nf-fa-file,  nf-custom-folder_open,  nf-fa-save,  nf-oct-gear,  nf-fa-exclamation
 Write-Host '🙁 😐 🙂 👍 👎'
 
 Write-Host

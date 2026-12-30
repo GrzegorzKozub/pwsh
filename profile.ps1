@@ -8,10 +8,10 @@ function _defer {
   # psreadline
 
   Set-PSReadLineOption -BellStyle None
-  Set-PSReadLineOption -ContinuationPrompt ' • '
+  Set-PSReadLineOption -ContinuationPrompt ' • ' # • u+2022 bullet
   Set-PSReadLineOption -MaximumHistoryCount 100000
   Set-PSReadLineOption -PredictionSource History
-  Set-PSReadLineOption -PromptText "`e[34m●• `e[0m", "`e[31m●• `e[0m"
+  Set-PSReadLineOption -PromptText "`e[34m●• `e[0m", "`e[31m●• `e[0m" # ● u+25cf black circle
 
   [Console]::OutputEncoding = [Console]::InputEncoding = [Text.Encoding]::UTF8 # https://github.com/PowerShell/PSReadLine/issues/2866
 
@@ -145,7 +145,7 @@ function _defer {
     --prompt ' '
     --scroll-off 4
     --tabstop 2
-  "
+  " #  nf-fa-search
 
   function global:glo {
     $pager = git config core.pager
@@ -428,7 +428,7 @@ function _defer {
 # prompt
 
 if ([Security.Principal.WindowsIdentity]::GetCurrent().Groups -contains 'S-1-5-32-544') {
-  $script:admin = "$([char]0x1B)[33m󰒘$([char]0x1B)[0m "
+  $script:admin = "$([char]0x1B)[33m󰒘$([char]0x1B)[0m " # 󰒘 nf-md-shield
 }
 
 function _viColor {
@@ -456,7 +456,7 @@ function _gitState ($gitDir) {
   elseif (has 'REVERT_HEAD') { $name = 'revert' }
   elseif ($todo = read 'sequencer/todo') { $name = if ($todo.StartsWith('revert')) { 'revert' } else { 'cherry-pick' } }
   elseif (has 'BISECT_LOG') { $name = 'bisect' }
-  if ($name -and $step -and $total) { $name += " ${step}󰿟${total}" }
+  if ($name -and $step -and $total) { $name += " ${step}󰿟${total}" } # 󰿟 nf-md-slash_forward
   return @{ name = $name; branch = if ($branch -match '^refs/heads/(.+)') { $Matches[1] } }
 }
 
@@ -503,13 +503,13 @@ function _git ($location) {
     $branchOrCommit = "`e[34m$branch`e[0m "
   }
   $state = if ($state.name) { "`e[33m$($state.name)`e[0m " } else { '' }
-  $behind = if ($behind) { "`e[33m󰁅$behind`e[0m " } else { '' }
-  $ahead = if ($ahead) { "`e[32m󰁝$ahead`e[0m " } else { '' }
-  $stash = if ($stash) { "`e[35m󰁍$stash`e[0m " } else { '' }
-  $unmerged = if ($unmerged) { "`e[31m×$unmerged`e[0m " } else { '' }
-  $staged = if ($staged) { "`e[32m󰄬$staged`e[0m " } else { '' }
-  $unstaged = if ($unstaged) { "`e[33m󰜥$unstaged`e[0m " } else { '' }
-  $untracked = if ($untracked) { "`e[31m󰐕$untracked`e[0m " } else { '' }
+  $behind = if ($behind) { "`e[33m󰁅$behind`e[0m " } else { '' } # 󰁅 nf-md-arrow_down
+  $ahead = if ($ahead) { "`e[32m󰁝$ahead`e[0m " } else { '' } # 󰁝 nf-md-arrow_up
+  $stash = if ($stash) { "`e[35m󰁍$stash`e[0m " } else { '' } # 󰁍 nf-md-arrow_left
+  $unmerged = if ($unmerged) { "`e[31m×$unmerged`e[0m " } else { '' } # × u+00d7 multiplication sign
+  $staged = if ($staged) { "`e[32m󰄬$staged`e[0m " } else { '' } # 󰄬 nf-md-check
+  $unstaged = if ($unstaged) { "`e[33m󰜥$unstaged`e[0m " } else { '' } # 󰜥 nf-md-tilde
+  $untracked = if ($untracked) { "`e[31m󰐕$untracked`e[0m " } else { '' } # 󰐕 nf-md-plus
   return " $worktree$branchOrCommit$state$behind$ahead$stash$unmerged$staged$unstaged$untracked"
 }
 
